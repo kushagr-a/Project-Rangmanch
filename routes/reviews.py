@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select, func
 from models import Review, ReviewCreate, ReviewRead, ReviewUpdate
 from database import get_session
@@ -6,6 +6,8 @@ from database import get_session
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 
+# CRUD operations for reviews
+# this is route for creating a new review
 @router.post("/", response_model=ReviewRead)
 def create_review(review: ReviewCreate, session: Session = Depends(get_session)):
     """Create a new review in the database."""
@@ -15,6 +17,7 @@ def create_review(review: ReviewCreate, session: Session = Depends(get_session))
     session.refresh(db_review)
     return db_review
 
+# this is route for reading a review by its ID
 @router.get("/", response_model=list[ReviewRead])
 def list_reviews(
     play_name: str | None = Query(None, description="Filter reviews by play name"),
@@ -26,7 +29,39 @@ def list_reviews(
     query = select(Review)
     if play_name:
         query = query.where(Review.play_name == play_name)
-        
+
     query = query.offset(skip).limit(limit)
     reviews = session.exec(query).all()
     return reviews
+
+
+# this is route for getting the average rating for a specific play
+@router.get("/average/{play_name}")
+def get_average_rating(play_name:str, session: Session = Depends(get_session)):
+    """Get the average rating for a specific play."""
+    result = session.exec(
+        select(func.avg(Review.rating), func.count(Review.id)).where(
+            Review.play_name == play_name
+            )
+    ).first()
+
+    avg_rating, total_reviews = result
+
+    if total_reviews == 0:
+        raise HTTPException(status_code=404, detail="No reviews found for this play") 
+
+    return {
+        "play_name": play_name,
+        "average_rating": round(avg_rating, 2) if avg_rating is not None else None,
+        "total_reviews": total_reviews
+    }
+
+
+# this is route for reading a review by its ID
+@router.get("/{review_id}", response_model=ReviewRead)
+def read_review(review_id: int, session: Session = Depends(get_session)):
+    """Read a review by its ID."""
+    review = session.get(Review, review_id)
+    if not review:
+        raise HTTPException(status_code=404, detail="Review not found")
+    return review
