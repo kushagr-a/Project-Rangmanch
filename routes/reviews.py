@@ -37,24 +37,27 @@ def list_reviews(
 
 # this is route for getting the average rating for a specific play
 @router.get("/average/{play_name}")
-def get_average_rating(play_name:str, session: Session = Depends(get_session)):
+def get_average_rating(play_name: str, session: Session = Depends(get_session)):
     """Get the average rating for a specific play."""
+    cleaned_name = play_name.strip().lower()
+    
     result = session.exec(
         select(func.avg(Review.rating), func.count(Review.id)).where(
-            Review.play_name == play_name
-            )
+            func.lower(Review.play_name) == cleaned_name
+        )
     ).first()
 
     avg_rating, total_reviews = result
 
     if total_reviews == 0:
-        raise HTTPException(status_code=404, detail="No reviews found for this play") 
+        raise HTTPException(status_code=404, detail="No reviews found for this play")
 
     return {
         "play_name": play_name,
         "average_rating": round(avg_rating, 2) if avg_rating is not None else None,
         "total_reviews": total_reviews
     }
+
 
 
 # this is route for reading a review by its ID
