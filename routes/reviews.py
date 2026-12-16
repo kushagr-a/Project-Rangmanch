@@ -84,7 +84,7 @@ def update_review(review_id: int, update: ReviewUpdate, session: Session = Depen
 
 
 # this is route for deleting a review by its ID
-@router.delete("/{review_id}", response_model=ReviewRead)
+@router.delete("/{review_id}")
 def delete_review(review_id: int, session: Session = Depends(get_session)):
     review = session.get(Review, review_id)
     if not review:

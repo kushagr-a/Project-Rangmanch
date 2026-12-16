@@ -1,6 +1,6 @@
 from sqlmodel import SQLModel, Field
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 # This is the main model for the Review table in the database
@@ -10,7 +10,7 @@ class Review(SQLModel, table=True):
     reviewer_name: str
     rating: int = Field(ge=1, le=5)  # Rating between 1 and 5
     comment: str
-    created_at: datetime = Field(default_factory=datetime.now)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 # This is used for just a validation of the request body when creating a new review
