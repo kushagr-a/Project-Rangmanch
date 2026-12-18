@@ -82,7 +82,7 @@ def update_review(review_id: int, update: ReviewUpdate, session: Session = Depen
         setattr(review, key, value)
         session.add(review)
         session.commit()
-        session.refresh(review)
+        session.refresh(review) 
     return review 
 
 
